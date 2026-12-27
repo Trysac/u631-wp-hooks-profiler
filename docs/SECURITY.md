@@ -2,26 +2,27 @@
 
 ## Threat model
 
-`trysac/u631-wp-hooks-profiler` is a pure library without I/O. The main risks are:
+`trysac/u631-wp-hooks-profiler` is a library with no network access and no file or database I/O. It reads callback metadata through Reflection and reads time and memory counters. It does not execute input as code, does not unserialize data and does not build shell commands.
 
-- **Supply chain**: a compromised Composer package, plugin or CI action. Mitigation: standard
-  library only, every package pinned by the committed `composer.lock`, Composer plugins disabled
-  (`allow-plugins: false`), `composer audit` (Packagist security advisories) and OSV-Scanner over
-  `composer.lock` in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` and `auth.json` files are never committed.
-- **Insecure code**: code evaluation, command injection, object injection through
-  `unserialize()`, disabled TLS verification. Mitigation: PHPStan at level max with the strict
-  rules, `declare(strict_types=1)` everywhere, and the factory's Semgrep rules
-  (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never `unserialize()` untrusted data; never build a shell
-  command line from data.
+### Defended
+
+- **Malformed hook tables**: `Profiler::start()` rejects a hook without a `callbacks` array, a priority or entry that is not an array, and a callback that is not callable, with `ProfilerException` codes `invalid_hook` and `invalid_callback`. The table is not changed when this happens.
+- **Unbounded wrapping**: at most `$maxCallbacks` callbacks are wrapped (default 10000); larger tables fail with `too_many_callbacks`.
+- **Error leakage**: exception messages are capped at 200 characters.
+- **Behaviour changes**: callbacks receive the same arguments and return the same value, and exceptions are rethrown unchanged.
+- **Path disclosure in reports**: report entries contain the callback name, the hook name and the plugin or theme folder name. They do not contain full file paths.
+- **Supply chain**: the runtime has no dependencies beyond the PHP standard library. Packages are pinned by the committed `composer.lock`.
+
+### Not defended
+
+- **Callbacks are not sandboxed.** The profiler runs them with the same privileges and side effects as before.
+- **Hook table access is not synchronised.** The library is single-process and not thread-safe. Other code that changes the table while profiling is running can make `stop()` restore an outdated state.
+- **Unstopped profilers stay active.** If `stop()` is never called, the hook table keeps the wrappers.
+- **Memory readings are process-wide.** Memory growth in a callback can include allocations made by other code during the same call, so the memory values are not a precise attribution.
+- **Timing data is sensitive to load.** The library does not protect timing values against side-channel observation.
 
 ## Publishing
 
-Releases are git tags; publishing on Packagist needs an account linked to this repository, whose
-credentials are never stored in the repository.
+Releases are git tags. The package is not published on Packagist.
 
 To report a vulnerability, see [SECURITY.md](../SECURITY.md).

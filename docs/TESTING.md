@@ -3,35 +3,30 @@
 ## Running
 
 ```sh
-php vendor/bin/phpunit   # PHPUnit tests, property tests included
-php scripts/check.php    # every gate, as CI and the factory run it
+composer install
+php vendor/bin/phpunit
 ```
+
+## Test files
+
+- `tests/ProfilerTest.php`: the public behaviour of `Profiler`. It covers report ordering by self time, nested hooks counted once, filters keeping their value and argument count, a throwing callback being measured and rethrown, priority and order staying the same with and without the profiler, `stop()` restoring the original hook table, callbacks added after `start()` not being measured, recursive hooks, memory and call counts, source assignment from fixture files, lifecycle errors (`not_started`, `already_started`, `invalid_limit`), malformed hooks rejected without changing the table, and the 10000-call overhead test.
+- `tests/ProfilerPropertiesTest.php`: a seeded loop of 20 rounds with random durations. It checks that the report total equals the sum of durations and that entries are ordered by self time.
+- `tests/CallbackInfoTest.php`: readable names for strings, static methods, instance methods, invokable objects, anonymous classes, closures and first-class callables; `classify` for plugin, theme and core paths; and `file` for callbacks that have a file.
+- `tests/ReportTest.php`: ordering by self time then names, the documented JSON keys, deterministic JSON bytes and the empty report.
+- `tests/SystemClockTest.php`: monotonic readings and memory readings from `SystemClock`, and the `ProfilerException` code and 200-character message cap.
+
+## Support files
+
+- `tests/Support/FakeClock.php`: a manually advanced clock for `Clock`.
+- `tests/Support/FakeHook.php`: a hook table double with the shape of `WP_Hook`.
+- `tests/Support/Handler.php`: a class with instance, static and invokable callbacks.
+- `tests/fixtures/wp-content/plugins/shop/shop.php` and `tests/fixtures/wp-content/themes/base/functions.php`: files that return closures, used to check plugin and theme classification.
 
 ## Policy
 
-- Line coverage of `src/` (measured by PHPUnit with pcov or Xdebug) must stay at or above 80 %;
-  the gate fails below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`expectException`) and their messages.
-- Property tests state invariants such as idempotence or round trips: a data provider generates
-  inputs with `Random\Randomizer` over a seeded `Mt19937` engine, so every run checks the same cases.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order (PHPUnit runs
-  them in random order).
-
-## Tiers
-
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Mark the test class or method
-  with `#[Group('conformance')]`; the tests gate excludes the group (`--exclude-group
-  conformance`) unless `scripts/check.php` runs with `FABRICA_CI=1`, while PHPStan always
-  analyses it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are
-  installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download
-  against a pinned SHA-256), and tests call `self::markTestSkipped()` with a clear message when
-  their tool is missing.
+- Tests use no network and no wall clock in the profiler tests; they inject `FakeClock`. `SystemClockTest` and the overhead test read the real clock.
+- Tests use only the public API and the support doubles, and they assert return values, exceptions and error codes.
 
 ## Layout
 
-Tests live in `tests/` in the namespace `Trysac\WpHooksProfiler\Tests`, one `*Test.php` class per
-area. Fixtures and golden files go in `tests/fixtures/` (read them with `__DIR__ . '/fixtures/...'`).
+Tests live in `tests/` in the namespace `Trysac\WpHooksProfiler\Tests`, one `*Test.php` class per area. Support classes are in `tests/Support/` and fixtures in `tests/fixtures/`.
