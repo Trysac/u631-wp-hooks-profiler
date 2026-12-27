@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add `Profiler`, `Report`, `CallbackStat` and `Clock` to measure the time and memory of WordPress hook callbacks by callback and by plugin or theme.
 - Initial project structure from the factory utility template.
