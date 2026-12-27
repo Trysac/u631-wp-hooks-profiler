@@ -1,0 +1,16 @@
+# wp-hooks-profiler
+
+> Measures the time and memory of each WordPress action and filter callback and shows which plugin or theme file makes a page slow Composer package `trysac/u631-wp-hooks-profiler`, namespace `Trysac\WpHooksProfiler`, MIT
+> licensed, PHP >= 8.4, standard library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
+- [Testing](docs/TESTING.md): how to run and extend the tests
+
+## Optional
+
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history
