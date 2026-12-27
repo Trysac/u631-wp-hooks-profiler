@@ -58,13 +58,15 @@ Measurement rules:
 - Entries are ordered by self time, largest first, then by hook and callback name.
 - `Report::toJson()` is a list of objects with the keys `hook`, `callback`, `source`, `calls`, `self_ms` and `total_ms`. Times are rounded to 3 decimals, and the same measurements always give the same bytes.
 - Memory is the growth of `memory_get_usage()` during each call, never negative. It is process-wide, so concurrent allocations are included.
-- Callbacks added after `start()` are not measured. At most `$maxCallbacks` callbacks are wrapped.
+- Callbacks added after `start()` are not measured. When the hook table holds more than `$maxCallbacks` callbacks, `start()` throws `too_many_callbacks` before wrapping anything, so the table is left unchanged.
 
 See [docs/SECURITY.md](docs/SECURITY.md) for the threat model and the limits of the library.
 
 ## Cost of the profiler
 
-The test `ProfilerTest::testOverheadOf10000Calls` fires a hook with one callback 10000 times without and with the profiler, using `hrtime`, and asserts that the added cost per call stays under 1 ms. No figures are recorded in this document. To record the figures for a given machine, run `php vendor/bin/phpunit --filter testOverheadOf10000Calls` and note the machine and the measured values.
+The test `ProfilerTest::testOverheadOf10000Calls` fires a hook with one callback 10000 times without and with the profiler, using `hrtime`, and asserts that the added cost per call stays under 1 ms.
+
+Measured on 2026-12-27, machine: Windows 11 Home 10.0.26300, PHP 8.4.28 (NTS, x64), CPU model not recorded. Method: the same loop as the test (one callback, 10000 calls without and with `start()`), repeated 3 times in a separate PHP process; added cost per call: 1.237 µs, 1.099 µs and 1.021 µs. The test itself passes with the 1 ms bound.
 
 ## How to verify
 
